@@ -64,23 +64,18 @@ textarea{resize:vertical;min-height:60px;font-family:inherit;}
 .btn-cancel{border:2px solid #ddd;background:#fff;color:#666;}
 .btn-confirm{border:none;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;}
 .btn-confirm:active{transform:scale(0.98);}
-
-/* ═══ 結果頁面（成功 / 失敗 / 載入中） ═══ */
 .result-page{display:none;text-align:center;padding:60px 20px;}
 .result-page.show{display:block;}
 .result-icon{font-size:80px;animation:bounceIn 0.6s ease;}
 @keyframes bounceIn{0%{transform:scale(0);opacity:0;}50%{transform:scale(1.25);}100%{transform:scale(1);opacity:1;}}
 .result-page h2{margin:20px 0 10px;color:#333;font-size:22px;}
 .result-page p{color:#888;font-size:15px;}
-
 .loading-spinner{width:60px;height:60px;border:5px solid #e0e7ff;border-top:5px solid #667eea;border-radius:50%;animation:spin 0.9s linear infinite;margin:0 auto;}
 @keyframes spin{to{transform:rotate(360deg);}}
-
 .retry-btn{display:inline-block;padding:15px 40px;border:none;border-radius:14px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:24px;box-shadow:0 4px 15px rgba(102,126,234,0.3);transition:all 0.2s;}
 .retry-btn:active{transform:scale(0.98);}
 .new-record-btn{display:inline-block;padding:15px 40px;border:none;border-radius:14px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:24px;box-shadow:0 4px 15px rgba(102,126,234,0.3);transition:all 0.2s;}
 .back-edit-btn{display:inline-block;padding:13px 30px;border:2px solid #ddd;border-radius:14px;background:#fff;color:#666;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px;transition:all 0.2s;}
-
 .member-list{max-height:55vh;overflow-y:auto;}
 .member-list-group h3{font-size:13px;color:#888;padding:10px 0 6px;border-bottom:1px solid #eee;}
 .member-option{padding:12px;border-radius:12px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:background 0.15s;}
@@ -185,14 +180,12 @@ textarea{resize:vertical;min-height:60px;font-family:inherit;}
   </div>
 </div>
 
-<!-- ═══ 提交中 ═══ -->
 <div class="result-page" id="loadingPage">
   <div class="loading-spinner"></div>
   <h2 style="margin-top:28px;">提交中...</h2>
   <p>正在上傳數據，請勿離開此頁面</p>
 </div>
 
-<!-- ═══ 成功 ═══ -->
 <div class="result-page" id="successPage">
   <div class="result-icon">✅</div>
   <h2>提交成功！</h2>
@@ -200,7 +193,6 @@ textarea{resize:vertical;min-height:60px;font-family:inherit;}
   <button class="new-record-btn" onclick="location.reload()">📝 填寫新記錄</button>
 </div>
 
-<!-- ═══ 失敗 ═══ -->
 <div class="result-page" id="failPage">
   <div class="result-icon">❌</div>
   <h2>提交失敗</h2>
@@ -234,15 +226,14 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyC79wwzGLIKx9Dvs8-IWJZt7
 var CACHE_KEY = 'rovingRosterCache';
 var CACHE_TS_KEY = 'rovingRosterCacheTS';
 var CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
-var SUBMIT_TIMEOUT = 15000; /* 15秒 timeout */
+var SUBMIT_TIMEOUT = 15000;
 
 var rosterData = { ics: [], staff: [] };
 var rosterReady = false;
 var members = [];
 var selectedWeather = '';
-var lastPayload = null; /* 儲存上次 payload 方便重試 */
+var lastPayload = null;
 
-/* ═══════ Toast ═══════ */
 function showToast(msg, type, duration) {
   type = type || 'success';
   duration = duration || 3000;
@@ -253,7 +244,6 @@ function showToast(msg, type, duration) {
   t._timer = setTimeout(function() { t.classList.remove('show'); }, duration);
 }
 
-/* ═══════ 頁面切換 ═══════ */
 function showPage(page) {
   document.getElementById('mainHeader').style.display = (page === 'form') ? 'block' : 'none';
   document.getElementById('formContainer').style.display = (page === 'form') ? 'block' : 'none';
@@ -263,29 +253,20 @@ function showPage(page) {
   if (page !== 'form') window.scrollTo(0, 0);
 }
 
-function backToForm() {
-  showPage('form');
-}
+function backToForm() { showPage('form'); }
 
-/* ═══════ 3 層載入策略 ═══════ */
-
-// Layer 1：localStorage 快取（即刻）
 (function loadFromCache() {
   try {
     var cached = localStorage.getItem(CACHE_KEY);
     var ts = parseInt(localStorage.getItem(CACHE_TS_KEY)) || 0;
     if (cached && (Date.now() - ts < CACHE_MAX_AGE)) {
       var data = JSON.parse(cached);
-      if (data.ics && data.ics.length > 0) {
-        applyRoster(data, true);
-        return;
-      }
+      if (data.ics && data.ics.length > 0) { applyRoster(data, true); return; }
     }
   } catch(e) {}
   document.getElementById('icLoadingHint').style.display = 'flex';
 })();
 
-// Layer 2：背景 fetch 最新
 fetch(API_URL + '?action=getRosters')
   .then(function(r){ return r.json(); })
   .then(function(json) {
@@ -300,43 +281,30 @@ fetch(API_URL + '?action=getRosters')
     }
   })
   .catch(function(err) {
-    if (!rosterReady) {
-      document.getElementById('icLoadingHint').innerHTML = '❌ 無法連接伺服器，請重新整理';
-    }
+    if (!rosterReady) document.getElementById('icLoadingHint').innerHTML = '❌ 無法連接伺服器，請重新整理';
   });
 
-/* ═══════ 填入 IC dropdown ═══════ */
 function applyRoster(data, isCache) {
   rosterData = data;
   rosterReady = true;
-
   var sel1 = document.getElementById('icSelect1');
   var sel2 = document.getElementById('icSelect2');
-  var prev1 = sel1.value;
-  var prev2 = sel2.value;
-
+  var prev1 = sel1.value, prev2 = sel2.value;
   sel1.innerHTML = '<option value="">選擇 IC...</option>';
   sel2.innerHTML = '<option value="">無</option>';
-
   rosterData.ics.forEach(function(ic) {
     var o1 = document.createElement('option');
-    o1.value = ic.nickname;
-    o1.textContent = ic.nickname + ' (' + ic.fullName + ')';
+    o1.value = ic.nickname; o1.textContent = ic.nickname + ' (' + ic.fullName + ')';
     sel1.appendChild(o1);
-
     var o2 = document.createElement('option');
-    o2.value = ic.nickname;
-    o2.textContent = ic.nickname + ' (' + ic.fullName + ')';
+    o2.value = ic.nickname; o2.textContent = ic.nickname + ' (' + ic.fullName + ')';
     sel2.appendChild(o2);
   });
-
   if (prev1) sel1.value = prev1;
   if (prev2) sel2.value = prev2;
-
   document.getElementById('icLoadingHint').style.display = 'none';
 }
 
-/* ═══════ Hints ═══════ */
 var hitRateHints = [
   '',
   '<span class="star-hint-tag star-hint-1">😴 一個鐘都搵唔到1組客，基本上企定等</span>',
@@ -345,7 +313,6 @@ var hitRateHints = [
   '<span class="star-hint-tag star-hint-4">👍 一個鐘穩定搵到3組客，達標</span>',
   '<span class="star-hint-tag star-hint-5">🔥 一個鐘搵到4組或以上，超標表現</span>'
 ];
-
 var bringBackHints = [
   '',
   '<span class="star-hint-tag star-hint-1">😴 基本上帶唔到客人去 FG Cart</span>',
@@ -355,14 +322,12 @@ var bringBackHints = [
   '<span class="star-hint-tag star-hint-5">🔥 3組客帶到2組以上，表現出色</span>'
 ];
 
-/* ═══════ Init date ═══════ */
 (function() {
   var d = new Date();
   document.getElementById('dateInput').value =
     d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 })();
 
-/* ═══════ IC / Member logic ═══════ */
 function getICDisplay() {
   var ic1 = document.getElementById('icSelect1').value;
   var ic2 = document.getElementById('icSelect2').value;
@@ -379,8 +344,7 @@ function updateIC2Options() {
   rosterData.ics.forEach(function(ic) {
     if (ic.nickname === ic1Val) return;
     var opt = document.createElement('option');
-    opt.value = ic.nickname;
-    opt.textContent = ic.nickname + ' (' + ic.fullName + ')';
+    opt.value = ic.nickname; opt.textContent = ic.nickname + ' (' + ic.fullName + ')';
     sel2.appendChild(opt);
   });
   sel2.value = (currentIC2 !== ic1Val) ? currentIC2 : '';
@@ -389,34 +353,21 @@ function updateIC2Options() {
 function syncICMembers() {
   if (selectedWeather === 'bad') return;
   members.forEach(function(m, i) {
-    var capEl = document.getElementById('cap' + i);
-    if (capEl) m.captures = parseInt(capEl.value) || 0;
-    var remEl = document.getElementById('remark' + i);
-    if (remEl) m.remark = remEl.value;
+    var capEl = document.getElementById('cap' + i); if (capEl) m.captures = parseInt(capEl.value) || 0;
+    var remEl = document.getElementById('remark' + i); if (remEl) m.remark = remEl.value;
   });
   var autoICData = {};
-  members.forEach(function(m) {
-    if (m.autoIC) autoICData[m.name] = { captures: m.captures, remark: m.remark };
-  });
+  members.forEach(function(m) { if (m.autoIC) autoICData[m.name] = { captures: m.captures, remark: m.remark }; });
   members = members.filter(function(m) { return !m.autoIC; });
-
   var ic1Val = document.getElementById('icSelect1').value;
   var ic2Val = document.getElementById('icSelect2').value;
-
   if (ic1Val && !members.some(function(m) { return m.name === ic1Val; })) {
     var p1 = rosterData.ics.find(function(ic) { return ic.nickname === ic1Val; });
-    if (p1) {
-      var d1 = autoICData[ic1Val] || {};
-      members.unshift({ name:p1.nickname, fullName:p1.fullName, role:'ic', captures:d1.captures||0, hitRate:0, bringBack:0, remark:d1.remark||'', autoIC:true });
-    }
+    if (p1) { var d1 = autoICData[ic1Val] || {}; members.unshift({ name:p1.nickname, fullName:p1.fullName, role:'ic', captures:d1.captures||0, hitRate:0, bringBack:0, remark:d1.remark||'', autoIC:true }); }
   }
   if (ic2Val && !members.some(function(m) { return m.name === ic2Val; })) {
     var p2 = rosterData.ics.find(function(ic) { return ic.nickname === ic2Val; });
-    if (p2) {
-      var d2 = autoICData[ic2Val] || {};
-      var idx = (members.length > 0 && members[0].autoIC) ? 1 : 0;
-      members.splice(idx, 0, { name:p2.nickname, fullName:p2.fullName, role:'ic', captures:d2.captures||0, hitRate:0, bringBack:0, remark:d2.remark||'', autoIC:true });
-    }
+    if (p2) { var d2 = autoICData[ic2Val] || {}; var idx = (members.length > 0 && members[0].autoIC) ? 1 : 0; members.splice(idx, 0, { name:p2.nickname, fullName:p2.fullName, role:'ic', captures:d2.captures||0, hitRate:0, bringBack:0, remark:d2.remark||'', autoIC:true }); }
   }
   renderMembers();
 }
@@ -443,10 +394,7 @@ function selectWeather(btn) {
 }
 
 function openMemberModal() {
-  if (!rosterReady) {
-    showToast('⏳ 名單仲載入緊，請等一陣', 'error', 2000);
-    return;
-  }
+  if (!rosterReady) { showToast('⏳ 名單仲載入緊，請等一陣', 'error', 2000); return; }
   var list = document.getElementById('memberList');
   var addedNames = members.map(function(m){ return m.name; });
   var html = '';
@@ -577,11 +525,28 @@ function previewSubmit() {
 
 function closePreview() { document.getElementById('previewModal').classList.remove('show'); }
 
-/* ═══════ 建立 payload ═══════ */
+/* ═══════ 建立 payload（已修正惡劣天氣） ═══════ */
 function buildPayload() {
   var total = parseFloat(document.getElementById('fgTotal').value)||0;
   var roving = parseFloat(document.getElementById('fgRoving').value)||0;
   var pct = (total > 0 && selectedWeather !== 'bad') ? ((roving/total)*100).toFixed(1) : '';
+
+  /* ── 惡劣天氣：自動帶 IC 入 entries，確保唔會空 array ── */
+  var entryList;
+  if (selectedWeather === 'bad') {
+    entryList = [];
+    var ic1 = document.getElementById('icSelect1').value;
+    var ic2 = document.getElementById('icSelect2').value;
+    if (ic1) entryList.push({ name:ic1, role:'ic', captures:0, hitRate:'', bringBack:'', remark:'惡劣天氣' });
+    if (ic2) entryList.push({ name:ic2, role:'ic', captures:0, hitRate:'', bringBack:'', remark:'惡劣天氣' });
+  } else {
+    entryList = members.map(function(m) {
+      return { name:m.name, role:m.role, captures:m.captures,
+        hitRate: m.role!=='ic' ? m.hitRate : '',
+        bringBack: m.role!=='ic' ? m.bringBack : '',
+        remark: m.remark };
+    });
+  }
 
   return {
     action: 'submitForm',
@@ -590,33 +555,18 @@ function buildPayload() {
     ic: document.getElementById('icSelect1').value,
     ic2: document.getElementById('icSelect2').value || '',
     fgTotal: total,
-    fgRoving: selectedWeather !== 'bad' ? roving : '',
+    fgRoving: selectedWeather !== 'bad' ? roving : 0,
     rovPct: pct,
-    entries: members.map(function(m) {
-      return { name:m.name, role:m.role, captures:m.captures,
-        hitRate: m.role!=='ic' ? m.hitRate : '',
-        bringBack: m.role!=='ic' ? m.bringBack : '',
-        remark: m.remark };
-    })
+    entries: entryList
   };
 }
 
-/* ═══════ 實際送出（帶 timeout） ═══════ */
 function doSubmit(payload) {
   showPage('loading');
-
   var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   var timeoutId = null;
-
-  if (controller) {
-    timeoutId = setTimeout(function() { controller.abort(); }, SUBMIT_TIMEOUT);
-  }
-
-  var fetchOpts = {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  };
+  if (controller) { timeoutId = setTimeout(function() { controller.abort(); }, SUBMIT_TIMEOUT); }
+  var fetchOpts = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) };
   if (controller) fetchOpts.signal = controller.signal;
 
   fetch(API_URL, fetchOpts)
@@ -640,20 +590,14 @@ function doSubmit(payload) {
     });
 }
 
-/* ═══════ Submit（由確認按鈕觸發） ═══════ */
 function submitForm() {
   closePreview();
   lastPayload = buildPayload();
   doSubmit(lastPayload);
 }
 
-/* ═══════ 重試 ═══════ */
 function retrySubmit() {
-  if (!lastPayload) {
-    showToast('⚠️ 無法重試，請返回重新填寫', 'error');
-    backToForm();
-    return;
-  }
+  if (!lastPayload) { showToast('⚠️ 無法重試，請返回重新填寫', 'error'); backToForm(); return; }
   doSubmit(lastPayload);
 }
 </script>
